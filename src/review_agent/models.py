@@ -41,6 +41,44 @@ class Finding(BaseModel):
         return any(e.strip() for e in self.evidence)
 
 
+CHECK_RUN_TEXT_LIMIT = 65_535  # GitHub's limit for check-run output summary and text
+_TRUNCATION_NOTE = "\n\n…truncated. See the inline review comments for every finding."
+
+
+class CheckRunOutput(BaseModel):
+    """The markdown page users see when they open the "AI Review" check (§5.3)."""
+
+    title: str = Field(min_length=1, max_length=255)
+    summary: str = Field(max_length=CHECK_RUN_TEXT_LIMIT)
+    text: str | None = Field(default=None, max_length=CHECK_RUN_TEXT_LIMIT)
+
+    @classmethod
+    def fitted(cls, title: str, summary: str, text: str | None = None) -> CheckRunOutput:
+        """Build an output, truncating summary/text to GitHub's limits instead of failing."""
+        return cls(
+            title=title[:255], summary=_fit(summary), text=None if text is None else _fit(text)
+        )
+
+
+def _fit(value: str) -> str:
+    if len(value) <= CHECK_RUN_TEXT_LIMIT:
+        return value
+    return value[: CHECK_RUN_TEXT_LIMIT - len(_TRUNCATION_NOTE)] + _TRUNCATION_NOTE
+
+
+class CheckRunAction(BaseModel):
+    """A button on the check run, e.g. "Re-run review". GitHub allows at most 3."""
+
+    label: str = Field(min_length=1, max_length=20)
+    description: str = Field(min_length=1, max_length=40)
+    identifier: str = Field(min_length=1, max_length=20)
+
+
+RERUN_ACTION = CheckRunAction(
+    label="Re-run review", description="Queue a fresh AI review", identifier="rerun"
+)
+
+
 class RepoProfile(BaseModel):
     package_manager: Literal["pip", "uv", "poetry"]
     python_versions: list[str]

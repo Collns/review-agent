@@ -29,3 +29,16 @@ python -m review_agent --pr owner/repo#123
 | `make run` | Run the CLI |
 
 CI runs lint, smoke, and unit tests on every push and PR.
+
+## Branch protection
+
+`main` is protected by the ruleset in `.github/rulesets/protect-main.json`:
+- changes only through PRs, merged with squash; no direct pushes, force-pushes, or deletion
+- the `lint`, `smoke` and `test` checks must pass, on a branch that is up to date with `main`
+
+You can apply it in either of two ways (both need admin access to the repo):
+- **GitHub UI:** Settings → Rules → Rulesets → New ruleset → **Import a ruleset**, pick the JSON, then click Create.
+- **CLI:** `make ruleset` (uses `gh`; run it inside the repo after `gh auth login`).
+
+Approvals are set to 0 so a solo maintainer can merge. When teammates join, raise
+`required_approving_review_count` to 1 and re-import the file (or edit the ruleset in the UI).

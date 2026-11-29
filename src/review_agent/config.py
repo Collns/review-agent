@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     claude_model: str | None = None
     max_agent_turns: int = 20
     onboarding_max_attempts: int = 3
+    check_run_name: str = "AI Review"
 
 
 def get_settings() -> Settings:
